@@ -16,7 +16,7 @@ import { EudicClient, SaveWordRequest } from './client.js';
 const server = new Server(
   {
     name: 'eudic-mcp',
-    version: '0.2.0',
+    version: '0.3.0',
   },
   {
     capabilities: {
@@ -97,6 +97,155 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           },
           required: []
         }
+      },
+      {
+        name: 'get_word',
+        description: 'Get details of a specific word from Eudic study list',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            word: {
+              type: 'string',
+              description: 'The word to look up'
+            },
+            language: {
+              type: 'string',
+              description: 'Language of the word',
+              default: 'en'
+            }
+          },
+          required: ['word']
+        }
+      },
+      {
+        name: 'add_words_batch',
+        description: 'Add multiple words to a category at once',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            words: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Array of words to add'
+            },
+            language: {
+              type: 'string',
+              description: 'Language of the words',
+              default: 'en'
+            },
+            category_id: {
+              type: 'string',
+              description: 'Category ID to add words to',
+              default: '0'
+            }
+          },
+          required: ['words']
+        }
+      },
+      {
+        name: 'delete_words_batch',
+        description: 'Delete multiple words from a category at once',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            words: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Array of words to delete'
+            },
+            language: {
+              type: 'string',
+              description: 'Language of the words',
+              default: 'en'
+            },
+            category_id: {
+              type: 'string',
+              description: 'Category ID to delete words from',
+              default: '0'
+            }
+          },
+          required: ['words']
+        }
+      },
+      {
+        name: 'get_categories',
+        description: 'Get all study list categories',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            language: {
+              type: 'string',
+              description: 'Language of the categories',
+              default: 'en'
+            }
+          },
+          required: []
+        }
+      },
+      {
+        name: 'create_category',
+        description: 'Create a new study list category',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            name: {
+              type: 'string',
+              description: 'Name of the new category'
+            },
+            language: {
+              type: 'string',
+              description: 'Language for the category',
+              default: 'en'
+            }
+          },
+          required: ['name']
+        }
+      },
+      {
+        name: 'update_category',
+        description: 'Rename an existing category',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              description: 'Category ID to rename'
+            },
+            name: {
+              type: 'string',
+              description: 'New name for the category'
+            },
+            language: {
+              type: 'string',
+              description: 'Language of the category',
+              default: 'en'
+            }
+          },
+          required: ['id', 'name']
+        }
+      },
+      {
+        name: 'delete_category',
+        description: 'Delete a study list category',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              description: 'Category ID to delete'
+            },
+            name: {
+              type: 'string',
+              description: 'Name of the category to delete'
+            },
+            language: {
+              type: 'string',
+              description: 'Language of the category',
+              default: 'en'
+            }
+          },
+          required: ['id', 'name']
+        }
       }
     ]
   };
@@ -171,6 +320,229 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           {
             type: 'text',
             text: `Error getting words list from Eudic: ${error instanceof Error ? error.message : String(error)}`
+          }
+        ]
+      };
+    }
+  } else if (name === 'get_word') {
+    try {
+      const config = getConfig();
+      const client = new EudicClient(config);
+
+      if (!args || !args.word) {
+        throw new Error('Word parameter is required');
+      }
+
+      const language = (args.language as string) || 'en';
+      const word = args.word as string;
+
+      const wordDetails = await client.getWord(language, word);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Word Details:\n${JSON.stringify(wordDetails, null, 2)}`
+          }
+        ]
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Error getting word details: ${error instanceof Error ? error.message : String(error)}`
+          }
+        ]
+      };
+    }
+  } else if (name === 'add_words_batch') {
+    try {
+      const config = getConfig();
+      const client = new EudicClient(config);
+
+      if (!args || !args.words) {
+        throw new Error('Words array is required');
+      }
+
+      const language = (args.language as string) || 'en';
+      const categoryId = (args.category_id as string) || '0';
+      const words = args.words as string[];
+
+      const message = await client.addWords({ language, category_id: categoryId, words });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `${message}\nAdded ${words.length} words to category ${categoryId}`
+          }
+        ]
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Error adding words: ${error instanceof Error ? error.message : String(error)}`
+          }
+        ]
+      };
+    }
+  } else if (name === 'delete_words_batch') {
+    try {
+      const config = getConfig();
+      const client = new EudicClient(config);
+
+      if (!args || !args.words) {
+        throw new Error('Words array is required');
+      }
+
+      const language = (args.language as string) || 'en';
+      const categoryId = (args.category_id as string) || '0';
+      const words = args.words as string[];
+
+      const message = await client.deleteWords({ language, category_id: categoryId, words });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `${message}\nDeleted ${words.length} words from category ${categoryId}`
+          }
+        ]
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Error deleting words: ${error instanceof Error ? error.message : String(error)}`
+          }
+        ]
+      };
+    }
+  } else if (name === 'get_categories') {
+    try {
+      const config = getConfig();
+      const client = new EudicClient(config);
+
+      const language = (args?.language as string) || 'en';
+
+      const categories = await client.getCategories(language);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Found ${categories.length} categories:\n${JSON.stringify(categories, null, 2)}`
+          }
+        ]
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Error getting categories: ${error instanceof Error ? error.message : String(error)}`
+          }
+        ]
+      };
+    }
+  } else if (name === 'create_category') {
+    try {
+      const config = getConfig();
+      const client = new EudicClient(config);
+
+      if (!args || !args.name) {
+        throw new Error('Category name is required');
+      }
+
+      const language = (args.language as string) || 'en';
+      const categoryName = args.name as string;
+
+      const newCategory = await client.createCategory({ language, name: categoryName });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Successfully created category:\n${JSON.stringify(newCategory, null, 2)}`
+          }
+        ]
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Error creating category: ${error instanceof Error ? error.message : String(error)}`
+          }
+        ]
+      };
+    }
+  } else if (name === 'update_category') {
+    try {
+      const config = getConfig();
+      const client = new EudicClient(config);
+
+      if (!args || !args.id || !args.name) {
+        throw new Error('Category ID and name are required');
+      }
+
+      const language = (args.language as string) || 'en';
+      const id = args.id as string;
+      const categoryName = args.name as string;
+
+      const message = await client.updateCategory({ id, language, name: categoryName });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: message
+          }
+        ]
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Error updating category: ${error instanceof Error ? error.message : String(error)}`
+          }
+        ]
+      };
+    }
+  } else if (name === 'delete_category') {
+    try {
+      const config = getConfig();
+      const client = new EudicClient(config);
+
+      if (!args || !args.id || !args.name) {
+        throw new Error('Category ID and name are required');
+      }
+
+      const language = (args.language as string) || 'en';
+      const id = args.id as string;
+      const categoryName = args.name as string;
+
+      const message = await client.deleteCategory({ id, language, name: categoryName });
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: message
+          }
+        ]
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Error deleting category: ${error instanceof Error ? error.message : String(error)}`
           }
         ]
       };

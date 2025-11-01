@@ -1,11 +1,21 @@
 # Eudic MCP Server
 
-A Model Context Protocol (MCP) server that provides tools for managing words in Eudic study lists.
+A Model Context Protocol (MCP) server that provides comprehensive tools for managing words and categories in Eudic study lists.
 
 ## Features
 
-- **save_word**: Save words to your Eudic study list with context and categorization
-- **get_words_list**: Retrieve a list of words from your Eudic study list
+### Word Management
+- **save_word**: Save a single word to your Eudic study list with context and categorization
+- **get_word**: Retrieve details of a specific word from your study list
+- **get_words_list**: Get a paginated list of words from your study list
+- **add_words_batch**: Add multiple words to a category at once
+- **delete_words_batch**: Delete multiple words from a category at once
+
+### Category Management
+- **get_categories**: Retrieve all your study list categories
+- **create_category**: Create a new study list category
+- **update_category**: Rename an existing category
+- **delete_category**: Delete a category from your study list
 
 ## Installation
 
@@ -118,9 +128,11 @@ Add this to your MCP client configuration (e.g., Claude Desktop):
 
 ### Available Tools
 
-#### save_word
+#### Word Management Tools
 
-Save a word to your Eudic study list.
+##### save_word
+
+Save a single word to your Eudic study list.
 
 **Parameters:**
 - `word` (required): The word to save
@@ -140,9 +152,27 @@ Save a word to your Eudic study list.
 }
 ```
 
-#### get_words_list
+##### get_word
 
-Retrieve a list of words from your Eudic study list.
+Get detailed information about a specific word from your study list.
+
+**Parameters:**
+- `word` (required): The word to look up
+- `language` (optional): Language of the word (default: "en")
+
+**Example:**
+```json
+{
+  "word": "hello",
+  "language": "en"
+}
+```
+
+**Returns:** Word details including pronunciation, definition, star rating, context, and categories.
+
+##### get_words_list
+
+Retrieve a paginated list of words from your Eudic study list.
 
 **Parameters:**
 - `language` (optional): Language of the words to retrieve (default: "en")
@@ -161,6 +191,114 @@ Retrieve a list of words from your Eudic study list.
 ```
 
 **Returns:** An array of word strings from your study list.
+
+##### add_words_batch
+
+Add multiple words to a category at once. Duplicate words will not be added.
+
+**Parameters:**
+- `words` (required): Array of words to add
+- `language` (optional): Language of the words (default: "en")
+- `category_id` (optional): Category ID to add words to (default: "0")
+
+**Example:**
+```json
+{
+  "words": ["programming", "algorithm", "database"],
+  "language": "en",
+  "category_id": "0"
+}
+```
+
+##### delete_words_batch
+
+Delete multiple words from a category at once.
+
+**Parameters:**
+- `words` (required): Array of words to delete
+- `language` (optional): Language of the words (default: "en")
+- `category_id` (optional): Category ID to delete words from (default: "0")
+
+**Example:**
+```json
+{
+  "words": ["test1", "test2"],
+  "language": "en",
+  "category_id": "0"
+}
+```
+
+#### Category Management Tools
+
+##### get_categories
+
+Retrieve all your study list categories.
+
+**Parameters:**
+- `language` (optional): Language of the categories (default: "en")
+
+**Example:**
+```json
+{
+  "language": "en"
+}
+```
+
+**Returns:** Array of category objects with id, language, and name.
+
+##### create_category
+
+Create a new study list category.
+
+**Parameters:**
+- `name` (required): Name of the new category
+- `language` (optional): Language for the category (default: "en")
+
+**Example:**
+```json
+{
+  "name": "Technical Terms",
+  "language": "en"
+}
+```
+
+**Returns:** The newly created category object with its ID.
+
+##### update_category
+
+Rename an existing category.
+
+**Parameters:**
+- `id` (required): Category ID to rename
+- `name` (required): New name for the category
+- `language` (optional): Language of the category (default: "en")
+
+**Example:**
+```json
+{
+  "id": "132303016416635230",
+  "name": "Advanced Vocabulary",
+  "language": "en"
+}
+```
+
+##### delete_category
+
+Delete a study list category.
+
+**Parameters:**
+- `id` (required): Category ID to delete
+- `name` (required): Name of the category to delete
+- `language` (optional): Language of the category (default: "en")
+
+**Example:**
+```json
+{
+  "id": "132303016416635230",
+  "name": "Old Category",
+  "language": "en"
+}
+```
 
 ## Getting Your Authorization Token
 
